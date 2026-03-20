@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CarbonLedger — Carbon Credit Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #080c10;
+    --bg1: #0d1318;
+    --bg2: #111820;
+    --bg3: #161f2a;
+    --border: #1e2d3d;
+    --border2: #243344;
+    --green: #00e5a0;
+    --green2: #00b87a;
+    --green3: rgba(0,229,160,0.1);
+    --blue: #3b9eff;
+    --blue2: rgba(59,158,255,0.12);
+    --amber: #f5a623;
+    --amber2: rgba(245,166,35,0.12);
+    --red: #ff4d6a;
+    --red2: rgba(255,77,106,0.12);
+    --purple: #a78bfa;
+    --purple2: rgba(167,139,250,0.12);
+    --text: #e8f0fe;
+    --text2: #8899aa;
+    --text3: #556070;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --glow: 0 0 20px rgba(0,229,160,0.15);
+    --glow-blue: 0 0 20px rgba(59,158,255,0.15);
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    --radius: 12px;
+    --radius2: 8px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg1); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  /* ── Layout ── */
+  .app { display: flex; min-height: 100vh; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 220px; min-height: 100vh; background: var(--bg1);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    position: fixed; top: 0; left: 0; z-index: 100;
+    transition: transform 0.3s;
+  }
+  .sidebar-logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--green), var(--blue));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: #000; font-weight: 700;
+  }
+  .logo-text { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--text); }
+  .logo-sub { font-size: 9px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; }
+  .sidebar-nav { padding: 16px 12px; flex: 1; }
+  .nav-section-label {
+    font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--text3); padding: 4px 8px 8px; font-weight: 600;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: var(--radius2);
+    cursor: pointer; transition: all 0.2s; color: var(--text2);
+    font-size: 13px; font-weight: 400; margin-bottom: 2px;
+    border: 1px solid transparent;
+  }
+  .nav-item:hover { background: var(--bg2); color: var(--text); }
+  .nav-item.active {
+    background: var(--green3); color: var(--green);
+    border-color: rgba(0,229,160,0.2);
+  }
+  .nav-item i { width: 16px; text-align: center; font-size: 12px; }
+  .nav-badge {
+    margin-left: auto; background: var(--red);
+    color: #fff; font-size: 9px; font-weight: 700;
+    border-radius: 10px; padding: 1px 6px; font-family: var(--mono);
+  }
+  .sidebar-footer {
+    padding: 16px; border-top: 1px solid var(--border);
+  }
+  .wallet-mini {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius2); padding: 10px 12px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .wallet-mini:hover { border-color: var(--green); box-shadow: var(--glow); }
+  .wallet-mini-label { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; }
+  .wallet-mini-addr { font-family: var(--mono); font-size: 10px; color: var(--green); margin-top: 2px; }
+  .wallet-mini-bal { font-size: 11px; color: var(--text); margin-top: 4px; }
+  .wallet-mini-bal span { color: var(--green); font-weight: 600; }
+
+  /* ── Main ── */
+  .main { margin-left: 220px; flex: 1; display: flex; flex-direction: column; }
+  .topbar {
+    height: 56px; background: var(--bg1); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 28px;
+    gap: 16px; position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-title { font-family: var(--mono); font-size: 13px; color: var(--text); font-weight: 700; }
+  .topbar-subtitle { font-size: 11px; color: var(--text3); }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: var(--radius2);
+    font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: all 0.2s; border: 1px solid transparent;
+    font-family: var(--sans);
+  }
+  .btn-primary {
+    background: var(--green); color: #000; font-weight: 600;
+  }
+  .btn-primary:hover { background: var(--green2); transform: translateY(-1px); box-shadow: var(--glow); }
+  .btn-outline {
+    background: transparent; color: var(--text2);
+    border-color: var(--border2);
+  }
+  .btn-outline:hover { border-color: var(--green); color: var(--green); }
+  .btn-danger { background: var(--red2); color: var(--red); border-color: rgba(255,77,106,0.3); }
+  .btn-danger:hover { background: rgba(255,77,106,0.25); }
+  .btn-blue { background: var(--blue2); color: var(--blue); border-color: rgba(59,158,255,0.3); }
+  .btn-blue:hover { background: rgba(59,158,255,0.25); }
+  .btn-sm { padding: 5px 10px; font-size: 11px; }
+  .live-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(0,229,160,0.5)} 50%{box-shadow:0 0 0 5px rgba(0,229,160,0)} }
+
+  .content { padding: 28px; flex: 1; }
+  .section { display: none; }
+  .section.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--bg1); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .card-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--text3); font-weight: 600; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title i { color: var(--green); }
+
+  /* ── Metrics Grid ── */
+  .metrics-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 28px; }
+  .metric-card {
+    background: var(--bg1); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 22px;
+    position: relative; overflow: hidden; transition: all 0.2s;
+  }
+  .metric-card:hover { border-color: var(--border2); transform: translateY(-2px); box-shadow: var(--shadow); }
+  .metric-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  }
+  .metric-card.green::before { background: linear-gradient(90deg, var(--green), transparent); }
+  .metric-card.blue::before { background: linear-gradient(90deg, var(--blue), transparent); }
+  .metric-card.amber::before { background: linear-gradient(90deg, var(--amber), transparent); }
+  .metric-card.red::before { background: linear-gradient(90deg, var(--red), transparent); }
+  .metric-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; margin-bottom: 14px;
+  }
+  .metric-icon.green { background: var(--green3); color: var(--green); }
+  .metric-icon.blue { background: var(--blue2); color: var(--blue); }
+  .metric-icon.amber { background: var(--amber2); color: var(--amber); }
+  .metric-icon.red { background: var(--red2); color: var(--red); }
+  .metric-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; }
+  .metric-value {
+    font-family: var(--mono); font-size: 28px; font-weight: 700;
+    color: var(--text); margin: 6px 0 2px; line-height: 1;
+  }
+  .metric-sub { font-size: 11px; color: var(--text3); }
+  .metric-sub.pos { color: var(--green); }
+  .metric-sub.neg { color: var(--red); }
+
+  /* ── Grid layouts ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-65 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .mb16 { margin-bottom: 16px; }
+  .mb24 { margin-bottom: 24px; }
+
+  /* ── Map ── */
+  .map-container {
+    background: #050c14; border-radius: var(--radius2); overflow: hidden;
+    position: relative; height: 340px;
+    border: 1px solid var(--border);
+  }
+  .map-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(30,45,61,0.4) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(30,45,61,0.4) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .map-terrain {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 200px 120px at 30% 60%, rgba(0,100,50,0.2) 0%, transparent 70%),
+      radial-gradient(ellipse 160px 100px at 70% 40%, rgba(0,80,40,0.15) 0%, transparent 70%),
+      radial-gradient(ellipse 100px 80px at 55% 75%, rgba(0,60,30,0.12) 0%, transparent 70%);
+  }
+  .tree-marker {
+    position: absolute; cursor: pointer;
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; transition: all 0.2s; z-index: 10;
+    transform: translate(-50%, -50%);
+  }
+  .tree-marker.verified {
+    background: rgba(0,229,160,0.2); border: 2px solid var(--green);
+    box-shadow: 0 0 12px rgba(0,229,160,0.4);
+  }
+  .tree-marker.pending {
+    background: rgba(245,166,35,0.2); border: 2px solid var(--amber);
+    box-shadow: 0 0 8px rgba(245,166,35,0.3);
+  }
+  .tree-marker.flagged {
+    background: rgba(255,77,106,0.2); border: 2px solid var(--red);
+    box-shadow: 0 0 8px rgba(255,77,106,0.3);
+  }
+  .tree-marker:hover { transform: translate(-50%,-50%) scale(1.3); }
+  .tree-marker.selected { transform: translate(-50%,-50%) scale(1.4); }
+  .map-legend {
+    position: absolute; bottom: 12px; left: 12px;
+    background: rgba(8,12,16,0.85); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--text2); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .map-coords {
+    position: absolute; bottom: 12px; right: 12px;
+    background: rgba(8,12,16,0.85); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 9px;
+    font-family: var(--mono); font-size: 9px; color: var(--text3);
+  }
+
+  /* ── Tree Detail Panel ── */
+  .tree-detail {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px; height: 100%;
+    transition: all 0.3s;
+  }
+  .tree-detail-empty {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; height: 100%; gap: 8px;
+    color: var(--text3); text-align: center;
+  }
+  .tree-detail-empty i { font-size: 28px; }
+  .detail-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .detail-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; }
+  .detail-value { font-family: var(--mono); font-size: 11px; color: var(--text); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 20px; font-size: 10px; font-weight: 600;
+    font-family: var(--mono);
+  }
+  .badge-green { background: var(--green3); color: var(--green); border: 1px solid rgba(0,229,160,0.2); }
+  .badge-amber { background: var(--amber2); color: var(--amber); border: 1px solid rgba(245,166,35,0.2); }
+  .badge-red { background: var(--red2); color: var(--red); border: 1px solid rgba(255,77,106,0.2); }
+  .badge-blue { background: var(--blue2); color: var(--blue); border: 1px solid rgba(59,158,255,0.2); }
+  .badge-purple { background: var(--purple2); color: var(--purple); border: 1px solid rgba(167,139,250,0.2); }
+  .confidence-bar { background: var(--bg); border-radius: 4px; height: 6px; overflow: hidden; margin-top: 4px; }
+  .confidence-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--green), var(--blue)); transition: width 0.6s; }
+  .hash-preview {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; padding: 8px; font-family: var(--mono);
+    font-size: 9px; color: var(--text3); word-break: break-all;
+    line-height: 1.5; margin-top: 6px;
+  }
+
+  /* ── Timeline ── */
+  .timeline { position: relative; padding-left: 24px; }
+  .timeline::before {
+    content:''; position:absolute; left:7px; top:0; bottom:0;
+    width: 2px; background: linear-gradient(var(--border2), transparent);
+  }
+  .timeline-item { position: relative; margin-bottom: 20px; }
+  .timeline-dot {
+    position: absolute; left: -20px; top: 3px;
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid var(--bg1); z-index: 1;
+  }
+  .timeline-dot.green { background: var(--green); box-shadow: 0 0 8px rgba(0,229,160,0.5); }
+  .timeline-dot.blue { background: var(--blue); }
+  .timeline-dot.amber { background: var(--amber); }
+  .timeline-dot.purple { background: var(--purple); }
+  .timeline-time { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-bottom: 2px; }
+  .timeline-title { font-size: 13px; color: var(--text); font-weight: 500; margin-bottom: 2px; }
+  .timeline-desc { font-size: 11px; color: var(--text2); }
+
+  /* ── Table ── */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius2); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead tr { border-bottom: 1px solid var(--border2); }
+  th {
+    text-align: left; padding: 10px 14px;
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--text3); font-weight: 600; white-space: nowrap;
+  }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); color: var(--text2); }
+  tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  tbody tr.suspicious { background: rgba(255,77,106,0.04); }
+  tbody tr.suspicious td { }
+  .mono { font-family: var(--mono); font-size: 10px; }
+
+  /* ── Blockchain Panel ── */
+  .block-chain-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+  .block-card {
+    min-width: 200px; background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius2); padding: 14px; flex-shrink: 0; position: relative;
+    transition: all 0.2s;
+  }
+  .block-card.latest { border-color: var(--green); box-shadow: var(--glow); }
+  .block-card:hover { transform: translateY(-2px); }
+  .block-num { font-family: var(--mono); font-size: 9px; color: var(--text3); }
+  .block-hash { font-family: var(--mono); font-size: 9px; color: var(--green); word-break: break-all; margin: 6px 0; line-height: 1.6; }
+  .block-meta { font-size: 10px; color: var(--text3); display: flex; justify-content: space-between; }
+  .polygon-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--purple2); color: var(--purple);
+    border: 1px solid rgba(167,139,250,0.2);
+    border-radius: 4px; padding: 2px 6px; font-size: 9px; font-family: var(--mono);
+  }
+  .chain-arrow { display: flex; align-items: center; color: var(--border2); font-size: 12px; flex-shrink: 0; }
+
+  /* ── Chart ── */
+  .chart-wrap { height: 180px; position: relative; }
+
+  /* ── Wallet Panel ── */
+  .wallet-panel {
+    background: linear-gradient(135deg, var(--bg2) 0%, rgba(0,229,160,0.05) 100%);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;
+  }
+  .wallet-address-full {
+    font-family: var(--mono); font-size: 12px; color: var(--green);
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; padding: 10px 14px; word-break: break-all;
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 20px;
+  }
+  .credit-balance {
+    font-family: var(--mono); font-size: 48px; font-weight: 700;
+    color: var(--green); line-height: 1;
+  }
+  .balance-label { font-size: 11px; color: var(--text3); margin-top: 6px; }
+  .wallet-connected { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--green); }
+
+  /* ── Toast ── */
+  #toastContainer {
+    position: fixed; bottom: 24px; right: 24px;
+    display: flex; flex-direction: column; gap: 8px; z-index: 999;
+  }
+  .toast {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: var(--radius2); padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--text); min-width: 280px;
+    box-shadow: var(--shadow); animation: slideUp 0.3s ease;
+    transition: opacity 0.3s;
+  }
+  .toast.success { border-color: rgba(0,229,160,0.3); }
+  .toast.error { border-color: rgba(255,77,106,0.3); }
+  .toast.info { border-color: rgba(59,158,255,0.3); }
+  .toast i { font-size: 14px; }
+  .toast.success i { color: var(--green); }
+  .toast.error i { color: var(--red); }
+  .toast.info i { color: var(--blue); }
+  @keyframes slideUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ── Loading skeleton ── */
+  .skeleton {
+    background: linear-gradient(90deg, var(--bg2) 25%, var(--bg3) 50%, var(--bg2) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite; border-radius: 4px;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  /* ── Fraud network ── */
+  .fraud-list { display: flex; flex-direction: column; gap: 8px; }
+  .fraud-item {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius2); padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px; transition: all 0.2s;
+  }
+  .fraud-item:hover { border-color: var(--border2); }
+  .fraud-item.flagged { border-color: rgba(255,77,106,0.3); background: rgba(255,77,106,0.03); }
+  .risk-score {
+    min-width: 40px; height: 40px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+  }
+  .risk-score.high { background: var(--red2); color: var(--red); }
+  .risk-score.medium { background: var(--amber2); color: var(--amber); }
+  .risk-score.low { background: var(--green3); color: var(--green); }
+  .fraud-info { flex: 1; }
+  .fraud-id { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+  .fraud-desc { font-size: 12px; color: var(--text); margin-top: 2px; }
+  .fraud-method { font-size: 10px; color: var(--text3); margin-top: 2px; }
+  .risk-bar-wrap { width: 80px; }
+  .risk-label { font-size: 9px; color: var(--text3); margin-bottom: 3px; text-align: right; }
+  .risk-bar { background: var(--bg); height: 4px; border-radius: 2px; overflow: hidden; }
+  .risk-fill { height: 100%; border-radius: 2px; }
+  .risk-fill.high { background: var(--red); }
+  .risk-fill.medium { background: var(--amber); }
+  .risk-fill.low { background: var(--green); }
+
+  /* ── Section header ── */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .section-title { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--text); }
+  .section-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+  /* ── Misc ── */
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .spacer { flex: 1; }
+  .text-green { color: var(--green); }
+  .text-red { color: var(--red); }
+  .text-amber { color: var(--amber); }
+  .text-blue { color: var(--blue); }
+  .text-mono { font-family: var(--mono); }
+  .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
+
+  @media (max-width: 1100px) {
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 800px) {
+    .sidebar { transform: translateX(-100%); }
+    .main { margin-left: 0; }
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+    .grid-2, .grid-65 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── SIDEBAR ── -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🌿</div>
+    <div>
+      <div class="logo-text">CarbonLedger</div>
+      <div class="logo-sub">v2.1.0 · Mainnet</div>
+    </div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section-label">Platform</div>
+    <div class="nav-item active" onclick="navigate('dashboard',this)"><i class="fa fa-chart-pie"></i> Dashboard</div>
+    <div class="nav-item" onclick="navigate('assets',this)"><i class="fa fa-tree"></i> Asset Verification</div>
+    <div class="nav-item" onclick="navigate('audit',this)"><i class="fa fa-clock-rotate-left"></i> Audit Trail</div>
+    <div class="nav-item" onclick="navigate('ledger',this)"><i class="fa fa-table-list"></i> Credit Ledger</div>
+    <div class="nav-section-label" style="margin-top:12px">Intelligence</div>
+    <div class="nav-item" onclick="navigate('fraud',this)"><i class="fa fa-shield-halved"></i> Fraud Detection <span class="nav-badge" id="fraudBadge">3</span></div>
+    <div class="nav-item" onclick="navigate('blockchain',this)"><i class="fa fa-cube"></i> Blockchain</div>
+    <div class="nav-item" onclick="navigate('wallet',this)"><i class="fa fa-wallet"></i> Wallet</div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="wallet-mini" onclick="navigate('wallet',document.querySelector('[onclick*=wallet]'))">
+      <div class="wallet-mini-label">Connected Wallet</div>
+      <div class="wallet-mini-addr" id="sidebarAddr">0x4f2a...8c3d</div>
+      <div class="wallet-mini-bal">Balance: <span id="sidebarBal">142</span> CRB</div>
+    </div>
+  </div>
+</nav>
+
+<!-- ── MAIN ── -->
+<div class="main">
+  <header class="topbar">
+    <div>
+      <div class="topbar-title" id="topbarTitle">Dashboard Overview</div>
+      <div class="topbar-subtitle">Real-time carbon credit intelligence</div>
+    </div>
+    <div class="topbar-right">
+      <div class="live-dot"></div>
+      <span style="font-size:11px;color:var(--text3)">Live</span>
+      <button class="btn btn-outline" onclick="simulateRefresh()"><i class="fa fa-arrows-rotate"></i> Refresh</button>
+      <button class="btn btn-primary" onclick="mintCredit()"><i class="fa fa-plus"></i> Mint Credit</button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ══════════════════ DASHBOARD ══════════════════ -->
+    <div class="section active" id="sec-dashboard">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Dashboard Overview</div>
+          <div class="section-sub">Carbon asset performance · Last updated just now</div>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card green">
+          <div class="metric-icon green"><i class="fa fa-leaf"></i></div>
+          <div class="metric-label">Total Credits Issued</div>
+          <div class="metric-value" id="m-issued">0</div>
+          <div class="metric-sub pos">↑ +12 this week</div>
+        </div>
+        <div class="metric-card blue">
+          <div class="metric-icon blue"><i class="fa fa-circle-dot"></i></div>
+          <div class="metric-label">In Circulation</div>
+          <div class="metric-value" id="m-circ">0</div>
+          <div class="metric-sub">Active credits</div>
+        </div>
+        <div class="metric-card amber">
+          <div class="metric-icon amber"><i class="fa fa-fire"></i></div>
+          <div class="metric-label">Credits Retired</div>
+          <div class="metric-value" id="m-retired">0</div>
+          <div class="metric-sub pos">↑ +3 this week</div>
+        </div>
+        <div class="metric-card red">
+          <div class="metric-icon red"><i class="fa fa-triangle-exclamation"></i></div>
+          <div class="metric-label">Fraud Risk Alerts</div>
+          <div class="metric-value" id="m-fraud">0</div>
+          <div class="metric-sub neg">↑ +1 today</div>
+        </div>
+      </div>
+
+      <div class="grid-65">
+        <div class="card">
+          <div class="card-title"><i class="fa fa-chart-line"></i> Credit Issuance Over Time</div>
+          <div class="chart-wrap"><canvas id="dashChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fa fa-chart-pie"></i> Credit Status Distribution</div>
+          <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title"><i class="fa fa-tree"></i> Asset Health</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+                <span style="font-size:11px;color:var(--text2)">Verified Trees</span>
+                <span class="text-mono" style="font-size:11px;color:var(--green)">7/9</span>
+              </div>
+              <div class="confidence-bar"><div class="confidence-fill" style="width:77%"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+                <span style="font-size:11px;color:var(--text2)">AI Confidence Avg</span>
+                <span class="text-mono" style="font-size:11px;color:var(--blue)">89.4%</span>
+              </div>
+              <div class="confidence-bar"><div class="confidence-fill" style="width:89%;background:linear-gradient(90deg,var(--blue),var(--green))"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+                <span style="font-size:11px;color:var(--text2)">Blockchain Sync</span>
+                <span class="text-mono" style="font-size:11px;color:var(--purple)">100%</span>
+              </div>
+              <div class="confidence-bar"><div class="confidence-fill" style="width:100%;background:linear-gradient(90deg,var(--purple),var(--blue))"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fa fa-bolt"></i> Recent Activity</div>
+          <div style="display:flex;flex-direction:column;gap:8px" id="recentActivity">
+            <div class="fraud-method">Loading...</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fa fa-cube"></i> Latest Block</div>
+          <div id="dashBlock">
+            <div class="block-num">BLOCK #<span id="dashBlockNum">4821037</span></div>
+            <div class="block-hash" id="dashBlockHash">0x3a8f...</div>
+            <div style="margin:8px 0"><span class="polygon-badge"><i class="fa fa-hexagon-nodes"></i> Polygon</span></div>
+            <div style="font-size:10px;color:var(--text3)">Txns: <span style="color:var(--text)">12</span> · Gas: <span style="color:var(--text)">0.003 MATIC</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ ASSET VERIFICATION ══════════════════ -->
+    <div class="section" id="sec-assets">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Asset Verification</div>
+          <div class="section-sub">Satellite & drone-verified carbon tree assets</div>
+        </div>
+        <div class="row">
+          <span style="font-size:11px;color:var(--text3)">9 assets tracked</span>
+          <button class="btn btn-primary btn-sm" onclick="verifySelected()"><i class="fa fa-check"></i> Verify Selected</button>
+        </div>
+      </div>
+
+      <div class="grid-65 mb16">
+        <div class="card">
+          <div class="card-title"><i class="fa fa-map-location-dot"></i> Asset Map — Amazonia Region</div>
+          <div class="map-container" id="mapContainer">
+            <div class="map-grid"></div>
+            <div class="map-terrain"></div>
+            <div id="treeMarkers"></div>
+            <div class="map-legend">
+              <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Verified</div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>Pending</div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Flagged</div>
+            </div>
+            <div class="map-coords" id="mapCoords">-3.4653° S, -62.2159° W</div>
+          </div>
+        </div>
+        <div>
+          <div class="tree-detail" id="treeDetail">
+            <div class="tree-detail-empty">
+              <i class="fa fa-tree"></i>
+              <div style="font-size:13px;color:var(--text2)">Select a tree</div>
+              <div style="font-size:11px">Click a marker on the map</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fa fa-list"></i> Asset Registry</div>
+        <div class="table-wrap">
+          <table id="assetTable">
+            <thead><tr>
+              <th>Tree ID</th><th>Location</th><th>Species</th>
+              <th>Status</th><th>AI Score</th><th>Last Verified</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="assetTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ AUDIT TRAIL ══════════════════ -->
+    <div class="section" id="sec-audit">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Audit Trail</div>
+          <div class="section-sub">Immutable event log for all carbon asset activities</div>
+        </div>
+        <div class="row">
+          <select id="auditFilter" onchange="renderAuditTrail()" style="background:var(--bg2);border:1px solid var(--border);color:var(--text2);padding:6px 10px;border-radius:6px;font-size:12px;cursor:pointer">
+            <option value="all">All Trees</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><i class="fa fa-timeline"></i> Event Timeline</div>
+          <div class="timeline" id="auditTimeline"></div>
+        </div>
+        <div>
+          <div class="card mb16">
+            <div class="card-title"><i class="fa fa-shield-check"></i> Verification Chain</div>
+            <div id="verChain" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><i class="fa fa-fingerprint"></i> Hash Registry</div>
+            <div id="hashRegistry" style="display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ CREDIT LEDGER ══════════════════ -->
+    <div class="section" id="sec-ledger">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Carbon Credit Ledger</div>
+          <div class="section-sub">On-chain record of all minted, transferred, and retired credits</div>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary btn-sm" onclick="mintCredit()"><i class="fa fa-plus"></i> Mint Credit</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;gap:8px;margin-bottom:16px">
+          <button class="btn btn-outline btn-sm" id="fAll" onclick="filterLedger('all',this)" style="border-color:var(--green);color:var(--green)">All</button>
+          <button class="btn btn-outline btn-sm" id="fActive" onclick="filterLedger('Active',this)">Active</button>
+          <button class="btn btn-outline btn-sm" id="fTransferred" onclick="filterLedger('Transferred',this)">Transferred</button>
+          <button class="btn btn-outline btn-sm" id="fRetired" onclick="filterLedger('Retired',this)">Retired</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Credit ID</th><th>Linked Tree</th><th>Owner Wallet</th>
+              <th>Status</th><th>Issued</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="ledgerTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ FRAUD DETECTION ══════════════════ -->
+    <div class="section" id="sec-fraud">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Fraud Detection</div>
+          <div class="section-sub">AI-powered anomaly detection across transactions</div>
+        </div>
+        <div class="row">
+          <span class="badge badge-red"><i class="fa fa-circle" style="font-size:6px"></i> 3 High Risk</span>
+        </div>
+      </div>
+      <div class="grid-65 mb16">
+        <div class="card">
+          <div class="card-title"><i class="fa fa-chart-bar"></i> Transaction Risk Overview</div>
+          <div class="chart-wrap"><canvas id="fraudChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fa fa-robot"></i> AI Detection Models</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="fraud-item">
+              <div class="risk-score high">IF</div>
+              <div class="fraud-info">
+                <div class="fraud-id">ISOLATION FOREST</div>
+                <div class="fraud-desc">Outlier anomaly detection</div>
+                <div class="fraud-method">Accuracy: 94.2% · Precision: 91.7%</div>
+              </div>
+              <span class="badge badge-green">Active</span>
+            </div>
+            <div class="fraud-item">
+              <div class="risk-score medium" style="background:var(--blue2);color:var(--blue)">GNN</div>
+              <div class="fraud-info">
+                <div class="fraud-id">GRAPH NEURAL NETWORK</div>
+                <div class="fraud-desc">Transaction graph analysis</div>
+                <div class="fraud-method">Accuracy: 96.8% · Nodes: 1,204</div>
+              </div>
+              <span class="badge badge-green">Active</span>
+            </div>
+            <div class="fraud-item">
+              <div class="risk-score low">AE</div>
+              <div class="fraud-info">
+                <div class="fraud-id">AUTOENCODER</div>
+                <div class="fraud-desc">Pattern reconstruction error</div>
+                <div class="fraud-method">Accuracy: 88.1% · Threshold: 0.42</div>
+              </div>
+              <span class="badge badge-green">Active</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="fa fa-exclamation-triangle"></i> Transaction Anomaly Report</div>
+        <div class="fraud-list" id="fraudList"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ BLOCKCHAIN ══════════════════ -->
+    <div class="section" id="sec-blockchain">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Blockchain Panel</div>
+          <div class="section-sub">Polygon PoS · Chain ID 137</div>
+        </div>
+        <div class="row">
+          <span class="polygon-badge"><i class="fa fa-hexagon-nodes"></i> Polygon Mainnet</span>
+          <div class="live-dot"></div>
+        </div>
+      </div>
+
+      <div class="metrics-grid" style="grid-template-columns:repeat(4,1fr)">
+        <div class="metric-card green">
+          <div class="metric-icon green"><i class="fa fa-cube"></i></div>
+          <div class="metric-label">Latest Block</div>
+          <div class="metric-value" style="font-size:20px" id="chainBlockNum">4,821,037</div>
+          <div class="metric-sub">~2s block time</div>
+        </div>
+        <div class="metric-card blue">
+          <div class="metric-icon blue"><i class="fa fa-file-contract"></i></div>
+          <div class="metric-label">Smart Contract</div>
+          <div class="metric-value" style="font-size:11px;font-family:var(--mono);padding-top:4px">0x7f3E...9b2A</div>
+          <div class="metric-sub">CarbonToken ERC-1155</div>
+        </div>
+        <div class="metric-card amber">
+          <div class="metric-icon amber"><i class="fa fa-gas-pump"></i></div>
+          <div class="metric-label">Gas Price</div>
+          <div class="metric-value" style="font-size:20px">34</div>
+          <div class="metric-sub">Gwei</div>
+        </div>
+        <div class="metric-card purple" style="">
+          <div class="metric-icon" style="background:var(--purple2);color:var(--purple)"><i class="fa fa-check-double"></i></div>
+          <div class="metric-label">Confirmations</div>
+          <div class="metric-value" style="font-size:20px">128</div>
+          <div class="metric-sub">avg per tx</div>
+        </div>
+      </div>
+
+      <div class="card mb16">
+        <div class="card-title"><i class="fa fa-cubes"></i> Block Explorer</div>
+        <div class="block-chain-scroll" id="blockChain"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><i class="fa fa-receipt"></i> Recent Transactions</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tx Hash</th><th>Type</th><th>From</th><th>Status</th></tr></thead>
+              <tbody id="txTable"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fa fa-code"></i> Contract Events</div>
+          <div id="contractEvents" style="display:flex;flex-direction:column;gap:6px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ WALLET ══════════════════ -->
+    <div class="section" id="sec-wallet">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Wallet</div>
+          <div class="section-sub">Manage your carbon credit holdings</div>
+        </div>
+      </div>
+
+      <div class="grid-65 mb16">
+        <div class="wallet-panel">
+          <div class="row mb16">
+            <div class="wallet-connected"><i class="fa fa-circle-check"></i> Wallet Connected</div>
+            <div class="spacer"></div>
+            <button class="btn btn-outline btn-sm" onclick="disconnectWallet()"><i class="fa fa-right-from-bracket"></i> Disconnect</button>
+          </div>
+          <div class="wallet-address-full">
+            <i class="fa fa-wallet" style="color:var(--green)"></i>
+            <span id="walletAddrFull">0x4f2aB3c8D9e1F5a0B6C2d4E7f8A1b3C5d2E9f0A4</span>
+            <i class="fa fa-copy" style="margin-left:auto;cursor:pointer;color:var(--text3)" onclick="copyAddr()"></i>
+          </div>
+          <div class="credit-balance" id="walletBal">142</div>
+          <div class="balance-label">CarbonCredit (CRB) Balance</div>
+          <div class="divider"></div>
+          <div class="grid-2" style="gap:8px">
+            <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px">
+              <div class="metric-label">MATIC Balance</div>
+              <div style="font-family:var(--mono);font-size:18px;color:var(--purple);margin-top:4px">4.821</div>
+            </div>
+            <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px">
+              <div class="metric-label">USD Value</div>
+              <div style="font-family:var(--mono);font-size:18px;color:var(--green);margin-top:4px">$14,200</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card mb16">
+            <div class="card-title"><i class="fa fa-arrow-right-arrow-left"></i> Transfer Credits</div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div>
+                <div style="font-size:11px;color:var(--text3);margin-bottom:4px">Recipient Address</div>
+                <input id="transferTo" type="text" placeholder="0x..." style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:6px;font-family:var(--mono);font-size:11px;outline:none"/>
+              </div>
+              <div>
+                <div style="font-size:11px;color:var(--text3);margin-bottom:4px">Amount (CRB)</div>
+                <input id="transferAmt" type="number" placeholder="1" min="1" style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:6px;font-size:12px;outline:none"/>
+              </div>
+              <button class="btn btn-primary" onclick="walletTransfer()"><i class="fa fa-paper-plane"></i> Send Transfer</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><i class="fa fa-fire"></i> Retire Credits</div>
+            <div style="font-size:11px;color:var(--text2);margin-bottom:10px">Permanently retire credits to offset CO₂. This action is irreversible.</div>
+            <div>
+              <div style="font-size:11px;color:var(--text3);margin-bottom:4px">Amount to Retire</div>
+              <input id="retireAmt" type="number" placeholder="1" min="1" style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:6px;font-size:12px;outline:none;margin-bottom:8px"/>
+            </div>
+            <button class="btn btn-danger" style="width:100%" onclick="walletRetire()"><i class="fa fa-fire"></i> Retire Credits</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fa fa-clock-rotate-left"></i> Wallet Transaction History</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Counterparty</th><th>Tx Hash</th><th>Status</th></tr></thead>
+            <tbody id="walletHistory"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<div id="toastContainer"></div>
+
+<script>
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+const WALLET = '0x4f2aB3c8D9e1F5a0B6C2d4E7f8A1b3C5d2E9f0A4';
+const shortWallet = (a) => a.slice(0,6)+'...'+a.slice(-4);
+
+function rndHash(len=64){ const c='0123456789abcdef'; return '0x'+Array.from({length:len},()=>c[Math.floor(Math.random()*c.length)]).join(''); }
+function rndShort(){ return rndHash(8)+'...'+rndHash(4); }
+
+const TREES = [
+  { id:'TRE-001', name:'Amazon Oak A', lat:28, lng:22, species:'Quercus robur', status:'verified', score:94, planted:'2023-03-12', lastAudit:'2025-01-15', hash:rndHash(64), carbon:1.24 },
+  { id:'TRE-002', name:'Cerrado Mahogany', lat:45, lng:35, species:'Swietenia macrophylla', status:'verified', score:91, planted:'2023-05-20', lastAudit:'2025-01-10', hash:rndHash(64), carbon:1.87 },
+  { id:'TRE-003', name:'Pantanal Ipê', lat:60, lng:55, species:'Tabebuia impetiginosa', status:'pending', score:68, planted:'2024-01-08', lastAudit:'2025-01-18', hash:rndHash(64), carbon:0.92 },
+  { id:'TRE-004', name:'Atlantic Cedar B', lat:38, lng:70, species:'Cedrus atlantica', status:'verified', score:97, planted:'2022-11-30', lastAudit:'2025-01-20', hash:rndHash(64), carbon:2.11 },
+  { id:'TRE-005', name:'Caatinga Baobab', lat:72, lng:25, species:'Adansonia digitata', status:'flagged', score:42, planted:'2023-08-14', lastAudit:'2024-12-29', hash:rndHash(64), carbon:0.31 },
+  { id:'TRE-006', name:'Savanna Teak', lat:55, lng:48, species:'Tectona grandis', status:'verified', score:88, planted:'2023-02-17', lastAudit:'2025-01-17', hash:rndHash(64), carbon:1.65 },
+  { id:'TRE-007', name:'Mata Atlântica Pine', lat:20, lng:62, species:'Araucaria angustifolia', status:'verified', score:93, planted:'2022-09-05', lastAudit:'2025-01-22', hash:rndHash(64), carbon:1.99 },
+  { id:'TRE-008', name:'Cerrado Canela', lat:78, lng:65, species:'Cinnamomum zeylanicum', status:'pending', score:71, planted:'2024-03-22', lastAudit:'2025-01-14', hash:rndHash(64), carbon:0.77 },
+  { id:'TRE-009', name:'Amazon Rosewood', lat:35, lng:80, species:'Dalbergia nigra', status:'verified', score:95, planted:'2022-06-18', lastAudit:'2025-01-21', hash:rndHash(64), carbon:2.33 },
+];
+
+let CREDITS = [
+  { id:'CRB-0001', tree:'TRE-001', owner:WALLET, status:'Active', issued:'2025-01-16', hash:rndHash(64) },
+  { id:'CRB-0002', tree:'TRE-002', owner:'0x8a1F...2b4C', status:'Transferred', issued:'2025-01-11', hash:rndHash(64) },
+  { id:'CRB-0003', tree:'TRE-004', owner:WALLET, status:'Active', issued:'2025-01-21', hash:rndHash(64) },
+  { id:'CRB-0004', tree:'TRE-006', owner:'0x2E9d...7F1a', status:'Active', issued:'2025-01-18', hash:rndHash(64) },
+  { id:'CRB-0005', tree:'TRE-007', owner:WALLET, status:'Active', issued:'2025-01-23', hash:rndHash(64) },
+  { id:'CRB-0006', tree:'TRE-009', owner:'0xC3b4...9D2e', status:'Transferred', issued:'2025-01-22', hash:rndHash(64) },
+  { id:'CRB-0007', tree:'TRE-004', owner:WALLET, status:'Retired', issued:'2025-01-10', hash:rndHash(64) },
+  { id:'CRB-0008', tree:'TRE-001', owner:'0x5Fa2...1c8b', status:'Active', issued:'2025-01-16', hash:rndHash(64) },
+  { id:'CRB-0009', tree:'TRE-007', owner:WALLET, status:'Active', issued:'2025-01-23', hash:rndHash(64) },
+  { id:'CRB-0010', tree:'TRE-002', owner:'0x7d3A...4E5f', status:'Retired', issued:'2025-01-11', hash:rndHash(64) },
+];
+
+const FRAUD_TXS = [
+  { id:'TX-001', from:'0x5Fa2...1c8b', to:'0x8a1F...2b4C', amount:45, risk:'high', score:89, method:'Isolation Forest flagged anomaly', suspicious:true, time:'2025-01-22 14:32' },
+  { id:'TX-002', from:WALLET, to:'0x2E9d...7F1a', amount:3, risk:'low', score:12, method:'Baseline model — no anomaly', suspicious:false, time:'2025-01-22 13:18' },
+  { id:'TX-003', from:'0xC3b4...9D2e', to:'0x7d3A...4E5f', amount:120, risk:'high', score:94, method:'GNN: dense subgraph cluster', suspicious:true, time:'2025-01-21 22:05' },
+  { id:'TX-004', from:'0x8a1F...2b4C', to:'0x5Fa2...1c8b', amount:118, risk:'high', score:91, method:'Autoencoder: high reconstruction error', suspicious:true, time:'2025-01-21 21:55' },
+  { id:'TX-005', from:WALLET, to:'0xC3b4...9D2e', amount:2, risk:'low', score:8, method:'Baseline model — no anomaly', suspicious:false, time:'2025-01-21 11:00' },
+  { id:'TX-006', from:'0x7d3A...4E5f', to:'0x5Fa2...1c8b', amount:7, risk:'medium', score:44, method:'Isolation Forest: borderline outlier', suspicious:false, time:'2025-01-20 16:40' },
+  { id:'TX-007', from:'0x2E9d...7F1a', to:WALLET, amount:4, risk:'low', score:6, method:'Baseline model — no anomaly', suspicious:false, time:'2025-01-20 09:22' },
+  { id:'TX-008', from:'0x8a1F...2b4C', to:'0xC3b4...9D2e', amount:9, risk:'medium', score:55, method:'GNN: unusual edge weight', suspicious:false, time:'2025-01-19 18:11' },
+];
+
+let BLOCKS = [];
+for(let i=0;i<8;i++){
+  BLOCKS.unshift({ num: 4821037-i, hash:rndHash(64), txns: Math.floor(Math.random()*20)+4, ts: new Date(Date.now()-i*12000).toLocaleTimeString() });
+}
+
+const AUDIT_EVENTS = [
+  { treeId:'TRE-001', type:'planted', color:'green', time:'2023-03-12 08:00', title:'Tree Planted', desc:'Coordinates logged · GPS accuracy ±0.5m', hash:null },
+  { treeId:'TRE-001', type:'image', color:'blue', time:'2023-07-20 11:42', title:'Satellite Image Captured', desc:'Sentinel-2 · Resolution 10m · NDVI: 0.82', hash:null },
+  { treeId:'TRE-001', type:'ai', color:'amber', time:'2024-01-15 09:15', title:'AI Verification Completed', desc:'Confidence: 94% · Model: CarbonNet-v3', hash:null },
+  { treeId:'TRE-001', type:'blockchain', color:'purple', time:'2024-01-15 09:17', title:'Hash Stored on Blockchain', desc:'Block #4711202 · Polygon Mainnet', hash:rndHash(64) },
+  { treeId:'TRE-002', type:'planted', color:'green', time:'2023-05-20 07:30', title:'Tree Planted', desc:'Amazon Basin region · Altitude 320m', hash:null },
+  { treeId:'TRE-002', type:'image', color:'blue', time:'2023-09-10 13:00', title:'Drone Survey Completed', desc:'DJI Phantom 4 · 120m altitude · 4K', hash:null },
+  { treeId:'TRE-002', type:'ai', color:'amber', time:'2024-01-10 10:00', title:'AI Verification Completed', desc:'Confidence: 91% · Growth rate validated', hash:null },
+  { treeId:'TRE-002', type:'blockchain', color:'purple', time:'2024-01-10 10:02', title:'Hash Stored on Blockchain', desc:'Block #4698341 · Polygon Mainnet', hash:rndHash(64) },
+  { treeId:'TRE-003', type:'planted', color:'green', time:'2024-01-08 09:00', title:'Tree Planted', desc:'Pantanal wetlands region', hash:null },
+  { treeId:'TRE-003', type:'image', color:'blue', time:'2024-08-22 14:00', title:'Initial Image Captured', desc:'Pending high-resolution follow-up', hash:null },
+  { treeId:'TRE-005', type:'planted', color:'green', time:'2023-08-14 06:30', title:'Tree Planted', desc:'Caatinga semi-arid region', hash:null },
+  { treeId:'TRE-005', type:'image', color:'blue', time:'2023-12-01 10:00', title:'Image Captured', desc:'Low vegetation coverage detected', hash:null },
+  { treeId:'TRE-005', type:'ai', color:'amber', time:'2024-12-29 08:00', title:'AI Flagged Asset', desc:'Score: 42% · Possible deforestation event', hash:null },
+];
+
+let walletBalance = 142;
+let creditCounter = 11;
+
+// ═══════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════
+const SECTION_TITLES = {
+  dashboard:'Dashboard Overview', assets:'Asset Verification',
+  audit:'Audit Trail', ledger:'Credit Ledger',
+  fraud:'Fraud Detection', blockchain:'Blockchain Panel', wallet:'Wallet'
+};
+
+function navigate(id, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  if(el) el.classList.add('active');
+  document.getElementById('topbarTitle').textContent = SECTION_TITLES[id];
+}
+
+// ═══════════════════════════════════════
+// COUNTERS
+// ═══════════════════════════════════════
+function animateCounter(el, target, duration=1000) {
+  const start = performance.now();
+  const startVal = 0;
+  function step(ts) {
+    const p = Math.min((ts-start)/duration,1);
+    const ease = 1 - Math.pow(1-p, 3);
+    el.textContent = Math.round(startVal + (target-startVal)*ease);
+    if(p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function updateMetrics() {
+  const issued = CREDITS.length;
+  const retired = CREDITS.filter(c=>c.status==='Retired').length;
+  const circ = CREDITS.filter(c=>c.status==='Active').length;
+  const fraud = FRAUD_TXS.filter(t=>t.suspicious).length;
+  animateCounter(document.getElementById('m-issued'), issued);
+  animateCounter(document.getElementById('m-circ'), circ);
+  animateCounter(document.getElementById('m-retired'), retired);
+  animateCounter(document.getElementById('m-fraud'), fraud);
+  document.getElementById('sidebarBal').textContent = walletBalance;
+  document.getElementById('walletBal').textContent = walletBalance;
+  document.getElementById('fraudBadge').textContent = fraud;
+}
+
+// ═══════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════
+function toast(msg, type='success', icon='circle-check') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<i class="fa fa-${icon}"></i><span>${msg}</span>`;
+  document.getElementById('toastContainer').appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; setTimeout(()=>t.remove(),300); }, 3500);
+}
+
+// ═══════════════════════════════════════
+// MAP
+// ═══════════════════════════════════════
+let selectedTree = null;
+function renderMap() {
+  const container = document.getElementById('treeMarkers');
+  container.innerHTML = '';
+  TREES.forEach(tree => {
+    const m = document.createElement('div');
+    m.className = `tree-marker ${tree.status}`;
+    m.style.left = tree.lng + '%';
+    m.style.top = tree.lat + '%';
+    m.innerHTML = '🌳';
+    m.title = tree.id;
+    m.onclick = () => selectTree(tree, m);
+    container.appendChild(m);
+  });
+}
+
+function selectTree(tree, el) {
+  document.querySelectorAll('.tree-marker').forEach(m=>m.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedTree = tree;
+  const panel = document.getElementById('treeDetail');
+  const statusBadge = tree.status==='verified'?'badge-green':tree.status==='pending'?'badge-amber':'badge-red';
+  const statusIcon = tree.status==='verified'?'circle-check':tree.status==='pending'?'clock':'triangle-exclamation';
+  panel.innerHTML = `
+    <div class="card-title" style="margin-bottom:12px"><i class="fa fa-tree text-green"></i> ${tree.name}</div>
+    <div class="detail-row"><span class="detail-label">Tree ID</span><span class="detail-value">${tree.id}</span></div>
+    <div class="detail-row"><span class="detail-label">Species</span><span class="detail-value">${tree.species}</span></div>
+    <div class="detail-row"><span class="detail-label">Location</span><span class="detail-value text-mono" style="font-size:10px">-3.47°S, -62.22°W</span></div>
+    <div class="detail-row"><span class="detail-label">Status</span><span class="badge ${statusBadge}"><i class="fa fa-${statusIcon}" style="font-size:8px"></i> ${tree.status}</span></div>
+    <div class="detail-row"><span class="detail-label">Carbon / yr</span><span class="detail-value">${tree.carbon} tCO₂e</span></div>
+    <div class="detail-row"><span class="detail-label">Planted</span><span class="detail-value">${tree.planted}</span></div>
+    <div class="detail-row"><span class="detail-label">Last Audit</span><span class="detail-value">${tree.lastAudit}</span></div>
+    <div style="margin:8px 0 4px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span class="detail-label">AI Confidence</span>
+        <span class="text-mono" style="font-size:11px;color:var(--${tree.score>80?'green':tree.score>60?'amber':'red'})">${tree.score}%</span>
+      </div>
+      <div class="confidence-bar"><div class="confidence-fill" style="width:${tree.score}%;background:${tree.score>80?'linear-gradient(90deg,var(--green),var(--blue))':tree.score>60?'linear-gradient(90deg,var(--amber),var(--green))':'var(--red)'}"></div></div>
+    </div>
+    <div class="divider"></div>
+    <div class="detail-label" style="margin-bottom:4px">Blockchain Hash</div>
+    <div class="hash-preview">${tree.hash}</div>
+    <div style="display:flex;gap:6px;margin-top:12px">
+      <button class="btn btn-primary btn-sm" style="flex:1" onclick="verifyTree('${tree.id}')"><i class="fa fa-check"></i> Verify Tree</button>
+      <button class="btn btn-blue btn-sm" style="flex:1" onclick="mintFromTree('${tree.id}')"><i class="fa fa-plus"></i> Mint Credit</button>
+    </div>
+  `;
+  document.getElementById('mapCoords').textContent = `-3.47°S, -62.22°W · ${tree.id}`;
+}
+
+function verifyTree(id) {
+  const tree = TREES.find(t=>t.id===id);
+  if(!tree) return;
+  if(tree.status==='verified') { toast('Tree already verified ✓', 'info', 'circle-info'); return; }
+  tree.status = 'verified';
+  tree.score = Math.min(100, tree.score + Math.floor(Math.random()*20)+10);
+  tree.lastAudit = new Date().toISOString().split('T')[0];
+  tree.hash = rndHash(64);
+  renderMap();
+  renderAssetTable();
+  addAuditEvent(id, 'Manual Verification Triggered', 'Status updated · New hash computed', 'green', 'ai');
+  addBlock(`VerifyTree(${id})`);
+  toast(`Tree ${id} verified successfully!`, 'success');
+  if(selectedTree && selectedTree.id===id) selectTree(tree, document.querySelector('.tree-marker.selected'));
+}
+
+function verifySelected() {
+  if(!selectedTree) { toast('Please select a tree first', 'info', 'circle-info'); return; }
+  verifyTree(selectedTree.id);
+}
+
+function mintFromTree(treeId) {
+  mintCredit(treeId);
+}
+
+// ═══════════════════════════════════════
+// ASSET TABLE
+// ═══════════════════════════════════════
+function renderAssetTable() {
+  const tbody = document.getElementById('assetTbody');
+  tbody.innerHTML = TREES.map(t => {
+    const cls = t.status==='verified'?'badge-green':t.status==='pending'?'badge-amber':'badge-red';
+    const scoreColor = t.score>80?'var(--green)':t.score>60?'var(--amber)':'var(--red)';
+    return `<tr>
+      <td class="mono">${t.id}</td>
+      <td style="font-size:10px;color:var(--text3)">-3.47°S, -62.22°W</td>
+      <td><i>${t.species}</i></td>
+      <td><span class="badge ${cls}">${t.status}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="confidence-bar" style="width:60px"><div class="confidence-fill" style="width:${t.score}%;background:${scoreColor}"></div></div>
+          <span style="font-family:var(--mono);font-size:10px;color:${scoreColor}">${t.score}%</span>
+        </div>
+      </td>
+      <td style="font-size:11px">${t.lastAudit}</td>
+      <td>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-outline btn-sm" onclick="verifyTree('${t.id}')">Verify</button>
+          <button class="btn btn-blue btn-sm" onclick="mintFromTree('${t.id}')">Mint</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════
+// AUDIT TRAIL
+// ═══════════════════════════════════════
+let auditEvents = [...AUDIT_EVENTS];
+
+function addAuditEvent(treeId, title, desc, color, type) {
+  auditEvents.unshift({ treeId, type, color, time: new Date().toLocaleString(), title, desc, hash: type==='blockchain'?rndHash(64):null });
+}
+
+function renderAuditTrail() {
+  const filter = document.getElementById('auditFilter').value;
+  const events = filter==='all' ? auditEvents : auditEvents.filter(e=>e.treeId===filter);
+  const timeline = document.getElementById('auditTimeline');
+  timeline.innerHTML = events.map(e => `
+    <div class="timeline-item">
+      <div class="timeline-dot ${e.color}"></div>
+      <div class="timeline-time">${e.time}</div>
+      <div class="timeline-title">${e.title} <span class="badge badge-${e.color==='green'?'green':e.color==='blue'?'blue':e.color==='amber'?'amber':'purple'}" style="font-size:9px">${e.treeId}</span></div>
+      <div class="timeline-desc">${e.desc}</div>
+      ${e.hash ? `<div class="hash-preview" style="margin-top:4px;font-size:8px">${e.hash.slice(0,48)}...</div>` : ''}
+    </div>
+  `).join('');
+
+  // Populate filter
+  const sel = document.getElementById('auditFilter');
+  const existing = Array.from(sel.options).map(o=>o.value);
+  TREES.forEach(t => { if(!existing.includes(t.id)){ const o=document.createElement('option'); o.value=t.id; o.textContent=t.id; sel.appendChild(o); } });
+
+  // Hash registry
+  const hashReg = document.getElementById('hashRegistry');
+  hashReg.innerHTML = TREES.filter(t=>t.status==='verified').map(t=>`
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:8px 10px">
+      <div class="row">
+        <span class="badge badge-green" style="font-size:9px">${t.id}</span>
+        <span style="font-size:9px;color:var(--text3);margin-left:auto">${t.lastAudit}</span>
+      </div>
+      <div class="hash-preview" style="margin-top:4px;font-size:8px">${t.hash.slice(0,52)}...</div>
+    </div>
+  `).join('');
+
+  // Verification chain
+  const chain = document.getElementById('verChain');
+  chain.innerHTML = [
+    {label:'Sensor Data Capture', icon:'satellite-dish', color:'blue'},
+    {label:'AI Model Inference', icon:'robot', color:'amber'},
+    {label:'Hash Generation', icon:'fingerprint', color:'green'},
+    {label:'IPFS Storage', icon:'cloud-upload', color:'blue'},
+    {label:'Polygon Anchoring', icon:'cube', color:'purple'},
+    {label:'Credit Minting', icon:'leaf', color:'green'},
+  ].map((s,i)=>`
+    <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+      <div style="width:24px;height:24px;border-radius:50%;background:var(--${s.color==='green'?'green3':s.color==='blue'?'blue2':s.color==='amber'?'amber2':'purple2'});display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <i class="fa fa-${s.icon}" style="font-size:10px;color:var(--${s.color})"></i>
+      </div>
+      <span style="color:var(--text2)">${s.label}</span>
+      <i class="fa fa-check-circle" style="margin-left:auto;color:var(--green);font-size:11px"></i>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════
+// LEDGER
+// ═══════════════════════════════════════
+let ledgerFilter = 'all';
+function filterLedger(f, el) {
+  ledgerFilter = f;
+  document.querySelectorAll('[id^=f]').forEach(b=>{ b.style.borderColor=''; b.style.color=''; });
+  if(el){ el.style.borderColor='var(--green)'; el.style.color='var(--green)'; }
+  renderLedger();
+}
+
+function renderLedger() {
+  const filtered = ledgerFilter==='all' ? CREDITS : CREDITS.filter(c=>c.status===ledgerFilter);
+  const tbody = document.getElementById('ledgerTbody');
+  tbody.innerHTML = filtered.map((c,i) => {
+    const cls = c.status==='Active'?'badge-green':c.status==='Transferred'?'badge-blue':'badge-amber';
+    const short = a => a.length>10 ? a.slice(0,6)+'...'+a.slice(-4) : a;
+    return `<tr>
+      <td class="mono">${c.id}</td>
+      <td><span class="badge badge-green" style="font-size:9px">${c.tree}</span></td>
+      <td class="mono truncate" title="${c.owner}">${short(c.owner)}</td>
+      <td><span class="badge ${cls}">${c.status}</span></td>
+      <td style="font-size:11px">${c.issued}</td>
+      <td>
+        <div style="display:flex;gap:4px">
+          ${c.status!=='Retired'?`<button class="btn btn-blue btn-sm" onclick="transferCredit('${c.id}')"><i class="fa fa-arrow-right-arrow-left"></i> Transfer</button>`:''}
+          ${c.status==='Active'?`<button class="btn btn-danger btn-sm" onclick="retireCredit('${c.id}')"><i class="fa fa-fire"></i> Retire</button>`:''}
+          ${c.status==='Retired'?`<span style="font-size:10px;color:var(--text3)"><i class="fa fa-fire"></i> Burned</span>`:''}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function mintCredit(treeId) {
+  const verifiedTrees = TREES.filter(t=>t.status==='verified');
+  if(verifiedTrees.length===0){ toast('No verified trees available to mint', 'error', 'circle-xmark'); return; }
+  const tree = treeId ? TREES.find(t=>t.id===treeId) : verifiedTrees[Math.floor(Math.random()*verifiedTrees.length)];
+  if(tree.status!=='verified'){ toast('Tree must be verified to mint', 'error', 'circle-xmark'); return; }
+  const id = `CRB-${String(creditCounter++).padStart(4,'0')}`;
+  const credit = { id, tree:tree.id, owner:WALLET, status:'Active', issued:new Date().toISOString().split('T')[0], hash:rndHash(64) };
+  CREDITS.unshift(credit);
+  walletBalance++;
+  addBlock(`MintCredit(${id},${tree.id})`);
+  addAuditEvent(tree.id, 'Carbon Credit Minted', `Credit ${id} issued to wallet`, 'green', 'blockchain');
+  updateMetrics();
+  renderLedger();
+  addRecentActivity(`💎 Minted ${id} from ${tree.id}`);
+  toast(`Credit ${id} minted from ${tree.id}!`, 'success');
+}
+
+function transferCredit(creditId) {
+  const credit = CREDITS.find(c=>c.id===creditId);
+  if(!credit) return;
+  const wallets = ['0x8a1F...2b4C','0x2E9d...7F1a','0xC3b4...9D2e','0x7d3A...4E5f'];
+  const prev = credit.owner;
+  credit.owner = wallets[Math.floor(Math.random()*wallets.length)];
+  credit.status = 'Transferred';
+  if(prev===WALLET || prev.includes('0x4f2')) walletBalance = Math.max(0, walletBalance-1);
+  addBlock(`Transfer(${creditId})`);
+  FRAUD_TXS.unshift({ id:`TX-${String(FRAUD_TXS.length+1).padStart(3,'0')}`, from:prev, to:credit.owner, amount:1, risk:'low', score:Math.floor(Math.random()*30)+5, method:'Baseline model — no anomaly', suspicious:false, time:new Date().toLocaleString() });
+  updateMetrics();
+  renderLedger();
+  addRecentActivity(`🔄 Transferred ${creditId}`);
+  toast(`Credit ${creditId} transferred to ${credit.owner}`, 'info', 'circle-info');
+}
+
+function retireCredit(creditId) {
+  const credit = CREDITS.find(c=>c.id===creditId);
+  if(!credit) return;
+  credit.status = 'Retired';
+  if(credit.owner===WALLET) walletBalance = Math.max(0, walletBalance-1);
+  addBlock(`RetireCredit(${creditId})`);
+  addAuditEvent(credit.tree, 'Credit Retired (Burned)', `${creditId} permanently retired · CO₂ offset recorded`, 'amber', 'blockchain');
+  updateMetrics();
+  renderLedger();
+  addRecentActivity(`🔥 Retired ${creditId}`);
+  toast(`Credit ${creditId} retired. CO₂ offset recorded!`, 'success', 'fire');
+}
+
+// ═══════════════════════════════════════
+// FRAUD
+// ═══════════════════════════════════════
+function renderFraud() {
+  const list = document.getElementById('fraudList');
+  list.innerHTML = FRAUD_TXS.map(tx => `
+    <div class="fraud-item ${tx.suspicious?'flagged':''}">
+      <div class="risk-score ${tx.risk}">${tx.score}</div>
+      <div class="fraud-info">
+        <div class="fraud-id">${tx.id} · ${tx.time}</div>
+        <div class="fraud-desc">${tx.from} → ${tx.to} · <strong>${tx.amount} CRB</strong></div>
+        <div class="fraud-method"><i class="fa fa-robot"></i> ${tx.method}</div>
+      </div>
+      <div class="risk-bar-wrap">
+        <div class="risk-label">${tx.risk.toUpperCase()} RISK</div>
+        <div class="risk-bar"><div class="risk-fill ${tx.risk}" style="width:${tx.score}%"></div></div>
+      </div>
+      ${tx.suspicious?`<span class="badge badge-red"><i class="fa fa-flag" style="font-size:8px"></i> ALERT</span>`:''}
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════
+// BLOCKCHAIN
+// ═══════════════════════════════════════
+function addBlock(label) {
+  const b = { num: BLOCKS[0].num+1, hash:rndHash(64), txns:1, ts:new Date().toLocaleTimeString(), label };
+  BLOCKS.unshift(b);
+  if(BLOCKS.length>12) BLOCKS.pop();
+  renderBlockchain();
+  document.getElementById('chainBlockNum').textContent = b.num.toLocaleString();
+  document.getElementById('dashBlockNum').textContent = b.num.toLocaleString();
+  document.getElementById('dashBlockHash').textContent = b.hash.slice(0,14)+'...';
+}
+
+function renderBlockchain() {
+  const chain = document.getElementById('blockChain');
+  chain.innerHTML = BLOCKS.map((b,i)=>`
+    ${i>0?'<div class="chain-arrow"><i class="fa fa-angle-left"></i></div>':''}
+    <div class="block-card ${i===0?'latest':''}">
+      <div class="block-num">BLOCK #${b.num.toLocaleString()} ${i===0?'<span style="color:var(--green);font-size:8px">●LATEST</span>':''}</div>
+      <div class="block-hash">${b.hash.slice(0,40)}...</div>
+      <div class="block-meta">
+        <span><span class="polygon-badge"><i class="fa fa-hexagon-nodes"></i> Polygon</span></span>
+        <span>${b.ts}</span>
+      </div>
+      ${b.label?`<div style="font-size:9px;color:var(--amber);margin-top:4px"><i class="fa fa-code"></i> ${b.label}</div>`:''}
+    </div>
+  `).join('');
+
+  const txTable = document.getElementById('txTable');
+  txTable.innerHTML = BLOCKS.slice(0,8).map(b=>`
+    <tr>
+      <td class="mono">${b.hash.slice(0,14)}...</td>
+      <td><span class="badge badge-green" style="font-size:9px">${b.label||'Transfer'}</span></td>
+      <td class="mono" style="font-size:10px">${shortWallet(WALLET)}</td>
+      <td><span class="badge badge-green">Confirmed</span></td>
+    </tr>
+  `).join('');
+
+  const events = document.getElementById('contractEvents');
+  events.innerHTML = BLOCKS.slice(0,6).map(b=>`
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:8px 10px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:2px">
+        <span class="badge badge-purple" style="font-size:9px">${b.label||'CarbonToken'}</span>
+        <span style="font-size:9px;color:var(--text3)">${b.ts}</span>
+      </div>
+      <div class="mono" style="font-size:9px;color:var(--text3)">block: #${b.num} · gas: ${(Math.random()*0.003).toFixed(4)}</div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════
+// WALLET
+// ═══════════════════════════════════════
+function copyAddr() {
+  navigator.clipboard?.writeText(WALLET);
+  toast('Address copied to clipboard', 'info', 'copy');
+}
+function disconnectWallet() {
+  toast('Cannot disconnect — demo mode active', 'info', 'circle-info');
+}
+function walletTransfer() {
+  const to = document.getElementById('transferTo').value;
+  const amt = parseInt(document.getElementById('transferAmt').value)||1;
+  if(!to){ toast('Enter recipient address', 'error', 'circle-xmark'); return; }
+  if(amt>walletBalance){ toast('Insufficient balance', 'error', 'circle-xmark'); return; }
+  walletBalance -= amt;
+  updateMetrics();
+  addBlock(`WalletTransfer(${amt}CRB)`);
+  toast(`Transferred ${amt} CRB to ${to.slice(0,8)}...`, 'success');
+  renderWalletHistory();
+  document.getElementById('transferTo').value='';
+  document.getElementById('transferAmt').value='';
+}
+function walletRetire() {
+  const amt = parseInt(document.getElementById('retireAmt').value)||1;
+  if(amt>walletBalance){ toast('Insufficient balance', 'error', 'circle-xmark'); return; }
+  walletBalance -= amt;
+  updateMetrics();
+  addBlock(`WalletRetire(${amt}CRB)`);
+  toast(`${amt} CRB retired. ${amt} tCO₂e offset recorded!`, 'success', 'fire');
+  renderWalletHistory();
+  document.getElementById('retireAmt').value='';
+}
+function renderWalletHistory() {
+  const rows = [
+    {date:'2025-01-22', type:'Received', amt:'+5', from:'0x8a1F...2b4C', hash:rndShort(), status:'Confirmed'},
+    {date:'2025-01-21', type:'Minted', amt:'+2', from:'Contract', hash:rndShort(), status:'Confirmed'},
+    {date:'2025-01-20', type:'Transfer', amt:'-3', from:'0x2E9d...7F1a', hash:rndShort(), status:'Confirmed'},
+    {date:'2025-01-19', type:'Retired', amt:'-1', from:'Burn Address', hash:rndShort(), status:'Confirmed'},
+    {date:'2025-01-18', type:'Minted', amt:'+4', from:'Contract', hash:rndShort(), status:'Confirmed'},
+  ];
+  document.getElementById('walletHistory').innerHTML = rows.map(r=>`
+    <tr>
+      <td style="font-size:11px">${r.date}</td>
+      <td><span class="badge ${r.type==='Retired'?'badge-amber':r.type==='Transfer'?'badge-blue':'badge-green'}">${r.type}</span></td>
+      <td class="mono" style="color:${r.amt.startsWith('+')?'var(--green)':'var(--red)'}">${r.amt} CRB</td>
+      <td class="mono">${r.from}</td>
+      <td class="mono">${r.hash}</td>
+      <td><span class="badge badge-green">✓</span></td>
+    </tr>
+  `).join('');
+}
+
+// ═══════════════════════════════════════
+// CHARTS
+// ═══════════════════════════════════════
+let dashChartInst, pieChartInst, fraudChartInst;
+function initCharts() {
+  const defaultOpts = {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ labels:{ color:'#8899aa', font:{size:10} } } },
+    scales:{ x:{ ticks:{color:'#556070',font:{size:10}}, grid:{color:'#1e2d3d'} }, y:{ ticks:{color:'#556070',font:{size:10}}, grid:{color:'#1e2d3d'} } }
+  };
+
+  // Line
+  const dCtx = document.getElementById('dashChart').getContext('2d');
+  const grad = dCtx.createLinearGradient(0,0,0,160);
+  grad.addColorStop(0,'rgba(0,229,160,0.3)');
+  grad.addColorStop(1,'rgba(0,229,160,0)');
+  dashChartInst = new Chart(dCtx, {
+    type:'line', options:{...defaultOpts},
+    data:{
+      labels:['Aug','Sep','Oct','Nov','Dec','Jan'],
+      datasets:[{
+        label:'Credits Issued', data:[12,19,23,28,35,CREDITS.length],
+        borderColor:'#00e5a0', backgroundColor:grad,
+        tension:0.4, fill:true, pointBackgroundColor:'#00e5a0', pointRadius:3
+      },{
+        label:'Credits Retired', data:[2,4,5,8,11,CREDITS.filter(c=>c.status==='Retired').length],
+        borderColor:'#f5a623', backgroundColor:'transparent',
+        tension:0.4, pointBackgroundColor:'#f5a623', pointRadius:3
+      }]
+    }
+  });
+
+  // Pie
+  const pCtx = document.getElementById('pieChart').getContext('2d');
+  pieChartInst = new Chart(pCtx, {
+    type:'doughnut',
+    data:{
+      labels:['Active','Transferred','Retired'],
+      datasets:[{
+        data:[
+          CREDITS.filter(c=>c.status==='Active').length,
+          CREDITS.filter(c=>c.status==='Transferred').length,
+          CREDITS.filter(c=>c.status==='Retired').length
+        ],
+        backgroundColor:['rgba(0,229,160,0.8)','rgba(59,158,255,0.8)','rgba(245,166,35,0.8)'],
+        borderColor:['#00e5a0','#3b9eff','#f5a623'], borderWidth:2
+      }]
+    },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'right', labels:{color:'#8899aa',font:{size:10}, boxWidth:10} } } }
+  });
+
+  // Fraud bars
+  const fCtx = document.getElementById('fraudChart').getContext('2d');
+  fraudChartInst = new Chart(fCtx, {
+    type:'bar',
+    data:{
+      labels: FRAUD_TXS.map(t=>t.id),
+      datasets:[{
+        label:'Risk Score',
+        data: FRAUD_TXS.map(t=>t.score),
+        backgroundColor: FRAUD_TXS.map(t=>t.suspicious?'rgba(255,77,106,0.7)':t.risk==='medium'?'rgba(245,166,35,0.7)':'rgba(0,229,160,0.7)'),
+        borderRadius:4
+      }]
+    },
+    options:{...defaultOpts, plugins:{ legend:{display:false} }}
+  });
+}
+
+function refreshCharts() {
+  if(pieChartInst){
+    pieChartInst.data.datasets[0].data = [
+      CREDITS.filter(c=>c.status==='Active').length,
+      CREDITS.filter(c=>c.status==='Transferred').length,
+      CREDITS.filter(c=>c.status==='Retired').length,
+    ];
+    pieChartInst.update();
+  }
+  if(dashChartInst){
+    dashChartInst.data.datasets[0].data[5] = CREDITS.length;
+    dashChartInst.data.datasets[1].data[5] = CREDITS.filter(c=>c.status==='Retired').length;
+    dashChartInst.update();
+  }
+}
+
+// ═══════════════════════════════════════
+// RECENT ACTIVITY
+// ═══════════════════════════════════════
+let activities = [
+  '🌱 Tree TRE-009 verified',
+  '💎 Credit CRB-0009 minted',
+  '🔄 CRB-0006 transferred',
+  '🔥 CRB-0007 retired',
+  '⚠️ TX-003 flagged as suspicious',
+];
+function addRecentActivity(msg) {
+  activities.unshift(msg);
+  if(activities.length>8) activities.pop();
+  renderRecentActivity();
+}
+function renderRecentActivity() {
+  document.getElementById('recentActivity').innerHTML = activities.slice(0,5).map(a=>`
+    <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);padding:4px 0;border-bottom:1px solid var(--border)">
+      ${a}
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════
+// REFRESH
+// ═══════════════════════════════════════
+function simulateRefresh() {
+  toast('Data refreshed from chain', 'info', 'arrows-rotate');
+  updateMetrics();
+  refreshCharts();
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+window.addEventListener('DOMContentLoaded', ()=>{
+  renderMap();
+  renderAssetTable();
+  renderAuditTrail();
+  renderLedger();
+  renderFraud();
+  renderBlockchain();
+  renderWalletHistory();
+  renderRecentActivity();
+  updateMetrics();
+  document.getElementById('walletAddrFull').textContent = WALLET;
+  document.getElementById('sidebarAddr').textContent = shortWallet(WALLET);
+  setTimeout(initCharts, 100);
+});
+</script>
+</body>
+</html>
